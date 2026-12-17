@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#E9EFF2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0E1A21" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#EDF1F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F161C" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -59,7 +59,7 @@
       <button id="btn-lupa" class="tombol-teks" type="button">Lupa password</button>
     </form>
 
-    <button id="btn-demo" class="tombol-garis" type="button">Coba tanpa alat (mode demo)</button>
+    <button id="btn-demo" class="tombol-garis" type="button">Coba mode demo</button>
   </section>
 
   <!-- Aplikasi utama -->
@@ -82,7 +82,7 @@
           <div class="gauge-isi">
             <div class="angka"><span id="nilai-suhu">–</span><small>°C</small></div>
             <div id="zona" class="zona">Menunggu data</div>
-            <div class="rh">Kelembapan <b id="nilai-rh">–</b></div>
+            <div class="rh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-3.4 4.3-6 7.4-6 10.4a6 6 0 0 0 12 0c0-3-2.6-6.1-6-10.4z"/></svg><b id="nilai-rh">–</b></div>
           </div>
         </div>
       </section>
@@ -107,12 +107,11 @@
           <button type="button" data-mode="auto" role="radio">Otomatis</button>
           <button type="button" data-mode="manual" role="radio">Manual</button>
         </div>
-        <p id="mode-ket" class="ket"></p>
       </section>
 
       <section class="kartu">
         <div class="kartu-judul">
-          <h3>Koneksi ke ruangan</h3>
+          <h3>Koneksi</h3>
           <span id="koneksi-waktu" class="redup kecil"></span>
         </div>
         <div class="rantai" id="rantai">
@@ -136,12 +135,10 @@
             <b>Ruangan</b><small id="ket-plant">–</small>
           </div>
         </div>
-        <p id="koneksi-ket" class="ket"></p>
       </section>
 
       <section id="panel-demo" class="kartu kartu-demo" hidden>
         <div class="kartu-judul"><h3>Mode demo</h3></div>
-        <p class="ket">Data dibuat aplikasi, bukan dari ESP32. Ubah temperatur ruangan untuk mencoba mode Otomatis.</p>
         <div class="baris-tombol">
           <button type="button" id="demo-panas" class="tombol-garis">+2 °C</button>
           <button type="button" id="demo-dingin" class="tombol-garis">−2 °C</button>
@@ -151,17 +148,23 @@
 
     <!-- Tab Riwayat -->
     <div id="tab-riwayat" class="panel" hidden>
-      <h1 class="judul-tab">Riwayat temperatur</h1>
+      <h1 class="judul-tab">Riwayat suhu</h1>
+      <div class="segmen segmen-4" id="rentang" role="group" aria-label="Rentang waktu">
+        <button type="button" data-r="1j">1 jam</button>
+        <button type="button" data-r="6j" class="aktif">6 jam</button>
+        <button type="button" data-r="24j">24 jam</button>
+        <button type="button" data-r="3h">3 hari</button>
+      </div>
       <section class="kartu">
         <div class="grafik-wadah"><canvas id="grafik"></canvas></div>
-        <p id="grafik-kosong" class="ket">Grafik terisi setelah data pertama masuk dari ESP32.</p>
+        <p id="grafik-kosong" class="ket ket-tengah">Belum ada data di rentang ini</p>
       </section>
       <section class="statistik">
         <div><small>Terendah</small><b id="st-min">–</b></div>
         <div><small>Rata-rata</small><b id="st-avg">–</b></div>
         <div><small>Tertinggi</small><b id="st-max">–</b></div>
+        <div><small>Pendingin ON</small><b id="st-ac">–</b></div>
       </section>
-      <p id="st-ac" class="ket ket-tengah"></p>
     </div>
 
     <!-- Tab Atur -->
@@ -169,35 +172,33 @@
       <h1 class="judul-tab">Pengaturan</h1>
 
       <section class="kartu">
-        <div class="kartu-judul"><h3>Batas temperatur mode Otomatis</h3></div>
-        <div class="slider">
-          <div class="slider-kepala"><span>Nyala di atas</span><b id="lbl-atas">27,0 °C</b></div>
-          <div class="slider-baris">
-            <button type="button" class="langkah" data-target="atas" data-d="-0.5" aria-label="Turunkan batas atas">−</button>
-            <input id="sl-atas" type="range" min="21" max="40" step="0.5" value="27" aria-label="Batas atas">
-            <button type="button" class="langkah" data-target="atas" data-d="0.5" aria-label="Naikkan batas atas">+</button>
+        <div class="kartu-judul"><h3>Batas otomatis</h3><button type="button" id="btn-reset" class="tombol-teks">Reset</button></div>
+        <div class="stepper">
+          <span><i class="titik titik-on"></i>ON di atas</span>
+          <div class="stepper-ctrl">
+            <button type="button" class="langkah" data-target="atas" data-d="-0.5" aria-label="Turunkan batas ON">−</button>
+            <b id="lbl-atas">27,0°</b>
+            <button type="button" class="langkah" data-target="atas" data-d="0.5" aria-label="Naikkan batas ON">+</button>
           </div>
         </div>
-        <div class="slider">
-          <div class="slider-kepala"><span>Mati di bawah</span><b id="lbl-bawah">25,0 °C</b></div>
-          <div class="slider-baris">
-            <button type="button" class="langkah" data-target="bawah" data-d="-0.5" aria-label="Turunkan batas bawah">−</button>
-            <input id="sl-bawah" type="range" min="20" max="39" step="0.5" value="25" aria-label="Batas bawah">
-            <button type="button" class="langkah" data-target="bawah" data-d="0.5" aria-label="Naikkan batas bawah">+</button>
+        <div class="stepper">
+          <span><i class="titik titik-off"></i>OFF di bawah</span>
+          <div class="stepper-ctrl">
+            <button type="button" class="langkah" data-target="bawah" data-d="-0.5" aria-label="Turunkan batas OFF">−</button>
+            <b id="lbl-bawah">25,0°</b>
+            <button type="button" class="langkah" data-target="bawah" data-d="0.5" aria-label="Naikkan batas OFF">+</button>
           </div>
         </div>
-        <p class="ket">Selisih minimal 1 °C agar relay tidak menyala-mati terus-menerus. Nilai bawaan 27 °C dan 25 °C mengikuti batas nyaman SNI 03-6572-2001.</p>
-        <button type="button" id="btn-reset" class="tombol-garis lebar">Kembalikan ke 27 °C dan 25 °C</button>
       </section>
 
       <section class="kartu">
-        <div class="kartu-judul"><h3>Perangkat ESP32</h3></div>
+        <div class="kartu-judul"><h3>Perangkat</h3></div>
         <dl class="daftar">
           <div><dt>Status</dt><dd id="dv-status">–</dd></div>
-          <div><dt>Sinyal Wi-Fi</dt><dd id="dv-rssi">–</dd></div>
+          <div><dt>Wi-Fi</dt><dd id="dv-rssi">–</dd></div>
           <div><dt>Alamat IP</dt><dd id="dv-ip">–</dd></div>
-          <div><dt>Menyala selama</dt><dd id="dv-uptime">–</dd></div>
-          <div><dt>Sensor DHT22</dt><dd id="dv-sensor">–</dd></div>
+          <div><dt>Waktu nyala</dt><dd id="dv-uptime">–</dd></div>
+          <div><dt>Sensor</dt><dd id="dv-sensor">–</dd></div>
           <div><dt>Data terakhir</dt><dd id="dv-terakhir">–</dd></div>
         </dl>
       </section>
@@ -230,10 +231,11 @@
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F8CF0"/><stop offset="1" stop-color="#155FC8"/></linearGradient>
   <symbol id="ikon-logo" viewBox="0 0 64 64">
-    <rect width="64" height="64" rx="16" fill="#123A52"/>
-    <path d="M32 13v18" stroke="#8FD3FF" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <path d="M21.5 20.5a16 16 0 1 0 21 0" stroke="#8FD3FF" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <rect width="64" height="64" rx="18" fill="url(#logo-grad)"/>
+    <path d="M32 15v16" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M22 21.5a15 15 0 1 0 20 0" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
   </symbol>
 </svg>
 

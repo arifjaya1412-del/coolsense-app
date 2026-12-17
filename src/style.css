@@ -2,42 +2,48 @@
    Tema terang abu mineral; biru es hanya muncul saat pendingin bekerja. */
 
 :root {
-  --bg: #E9EFF2;
-  --surface: #F8FBFC;
-  --surface-2: #DFE7EB;
-  --ink: #10222C;
-  --muted: #5A6D77;
-  --line: #CBD7DD;
-  --ice: #1B83CF;
-  --ice-2: #5FB6F0;
-  --ice-soft: #D4EBFA;
-  --ok: #2B9466;
-  --warn: #C98A12;
-  --bad: #D2482E;
-  --z-cold: #8AAFD8;
-  --z-cool: #4DB3AC;
-  --z-ok: #4CA86E;
-  --z-warm: #E0AE3A;
-  --z-hot: #E05A3F;
-  --shadow-key: 0 1px 0 #fff inset, 0 10px 24px -12px rgba(16, 34, 44, .45), 0 2px 4px rgba(16, 34, 44, .12);
-  --font: "Sora", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #EDF1F3;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5F7;
+  --ink: #142029;
+  --muted: #5D6C77;
+  --line: #DDE5E9;
+  --ice: #1F74DC;
+  --ice-2: #2F8CF0;
+  --ice-3: #155FC8;
+  --ice-soft: #DCEBFC;
+  --ok: #2F9A57;
+  --warn: #C98A1B;
+  --bad: #D24B37;
+  --z-cold: #5B8BC9;
+  --z-cool: #2FA39A;
+  --z-ok: #4FA35A;
+  --z-warm: #DF9D2F;
+  --z-hot: #E05A42;
+  --zona-kini: transparent;
+  --shadow: 0 1px 2px rgba(20, 32, 41, .05), 0 8px 24px -12px rgba(20, 32, 41, .2);
+  --shadow-key: 0 1px 0 #fff inset, 0 10px 24px -12px rgba(20, 32, 41, .45), 0 2px 4px rgba(20, 32, 41, .1);
+  --font: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0E1A21;
-    --surface: #15252F;
-    --surface-2: #1C303C;
-    --ink: #E4EEF2;
-    --muted: #8EA3AD;
-    --line: #26404F;
-    --ice: #4DB2F5;
-    --ice-2: #8FD3FF;
-    --ice-soft: #123A52;
+    --bg: #0F161C;
+    --surface: #172129;
+    --surface-2: #1E2A33;
+    --ink: #E8EEF2;
+    --muted: #93A3AE;
+    --line: #273540;
+    --ice: #4D9DF5;
+    --ice-2: #2F8CF0;
+    --ice-3: #155FC8;
+    --ice-soft: #16324F;
     --ok: #4CC48A;
     --warn: #E9B341;
     --bad: #F0705A;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px -14px rgba(0, 0, 0, .6);
     --shadow-key: 0 1px 0 rgba(255,255,255,.06) inset, 0 12px 26px -12px rgba(0,0,0,.8), 0 2px 4px rgba(0,0,0,.4);
     color-scheme: dark;
   }
@@ -59,7 +65,7 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2.5px solid var(--ice); outline-offset: 2px; border-radius: 10px; }
 svg { display: block; }
-h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
 .redup { color: var(--muted); }
 .kecil { font-size: 12px; }
 
@@ -80,7 +86,7 @@ form { display: grid; gap: 14px; }
 .isian { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 .isian input {
   font-size: 16px; color: var(--ink);
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
   padding: 13px 14px; outline: none;
 }
 .isian input:focus { border-color: var(--ice); }
@@ -89,7 +95,7 @@ form { display: grid; gap: 14px; }
 
 .tombol-utama {
   border: 0; border-radius: 14px; padding: 15px;
-  background: var(--ink); color: var(--bg); font-weight: 600; font-size: 16px;
+  background: linear-gradient(150deg, var(--ice-2), var(--ice-3)); color: #fff; font-weight: 700; font-size: 16px;
 }
 .tombol-utama:disabled { opacity: .55; }
 .tombol-teks { border: 0; background: none; color: var(--ice); padding: 6px; font-size: 14px; }
@@ -110,13 +116,13 @@ form { display: grid; gap: 14px; }
   padding: calc(env(safe-area-inset-top) + 12px) 20px 10px;
   background: var(--bg);
 }
-.merek { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
+.merek { display: flex; align-items: center; gap: 10px; font: 700 19px var(--font-display); }
 .merek svg { width: 28px; height: 28px; }
 
 .pill {
   display: inline-flex; align-items: center; gap: 8px;
-  border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px;
-  padding: 6px 12px 6px 10px; font-size: 12.5px; font-weight: 500;
+  border: 0; background: var(--surface); border-radius: 999px; box-shadow: var(--shadow);
+  padding: 7px 13px 7px 11px; font-size: 13px; font-weight: 700;
 }
 .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .pill[data-status="ok"] i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
@@ -124,19 +130,23 @@ form { display: grid; gap: 14px; }
 .pill[data-status="bad"] i { background: var(--bad); }
 
 .panel { padding: 4px 20px 0; display: grid; gap: 16px; }
-.judul-tab { font-size: 22px; padding: 8px 2px 2px; }
+.judul-tab { font-size: 24px; padding: 8px 2px 2px; }
 
 .kartu {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
-  padding: 16px;
+  background: var(--surface); border-radius: 22px; box-shadow: var(--shadow);
+  padding: 18px;
 }
-.kartu-judul { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.kartu-judul h3 { font-size: 15px; }
+.kartu-judul { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.kartu-judul h3 { font-size: 16px; }
 .ket { font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
 .ket-tengah { text-align: center; }
 
 /* ---------- Gauge ---------- */
-.pembacaan { display: grid; justify-items: center; padding-top: 2px; margin-bottom: -38px; }
+.pembacaan {
+  display: grid; justify-items: center; padding-top: 2px; margin: 0 -20px -38px;
+  background: radial-gradient(60% 62% at 50% 42%, color-mix(in srgb, var(--zona-kini) 20%, transparent), transparent 72%);
+  transition: background .6s;
+}
 .gauge { position: relative; width: min(78vw, 290px); aspect-ratio: 1; }
 .gauge svg { width: 100%; height: 100%; }
 .gauge-isi {
@@ -144,24 +154,27 @@ form { display: grid; gap: 14px; }
   text-align: center; padding-top: 6px;
 }
 .angka { display: flex; align-items: flex-start; font-variant-numeric: tabular-nums; line-height: 1; }
-.angka span { font-size: clamp(54px, 17vw, 68px); font-weight: 300; letter-spacing: -0.04em; }
-.angka small { font-size: 20px; font-weight: 500; margin: 8px 0 0 4px; color: var(--muted); }
+.angka span { font: 800 clamp(56px, 17vw, 70px)/1 var(--font-display); letter-spacing: -0.04em; }
+.angka small { font: 600 20px var(--font-display); margin: 8px 0 0 4px; color: var(--muted); }
 .zona {
-  margin-top: 10px; font-size: 13px; font-weight: 600;
-  padding: 4px 10px; border-radius: 999px; background: var(--surface-2);
+  margin-top: 10px; font-size: 13.5px; font-weight: 700;
+  padding: 4px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--zona-kini) 18%, var(--surface));
+  color: color-mix(in srgb, var(--zona-kini) 70%, var(--ink));
 }
-.rh { margin-top: 8px; font-size: 13px; color: var(--muted); }
-.rh b { color: var(--ink); font-weight: 600; }
-.g-trek { fill: none; stroke: var(--surface-2); stroke-width: 14; stroke-linecap: round; }
-.g-zona { fill: none; stroke-width: 6; stroke-linecap: butt; }
+.rh { margin-top: 8px; font-size: 13.5px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.rh svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.rh b { color: var(--ink); font-weight: 700; }
+.g-trek { display: none; }
+.g-zona { fill: none; stroke-width: 12; stroke-linecap: butt; }
 .g-batas { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
-.g-batas-teks { fill: var(--muted); font-size: 10.5px; font-family: var(--font); }
+.g-batas-teks { fill: var(--muted); font-size: 10.5px; font-weight: 700; font-family: var(--font); }
 .g-titik { fill: var(--surface); stroke: var(--ink); stroke-width: 3.5; transition: transform .6s cubic-bezier(.3,.7,.2,1); }
 .g-angka { fill: var(--muted); font-size: 11px; font-family: var(--font); }
 
 /* ---------- Tombol power ---------- */
 .daya { display: grid; justify-items: center; text-align: center; gap: 6px; margin-bottom: 6px; }
-.daya h2 { font-size: 18px; margin-top: 10px; }
+.daya h2 { font-size: 21px; margin-top: 12px; }
 .daya p { margin: 0; font-size: 13.5px; max-width: 30ch; }
 .power {
   position: relative; width: 112px; height: 112px; border-radius: 50%;
@@ -177,7 +190,7 @@ form { display: grid; gap: 14px; }
 }
 .power[aria-pressed="true"] {
   color: #fff;
-  background: radial-gradient(circle at 38% 30%, var(--ice-2), var(--ice) 70%);
+  background: radial-gradient(circle at 36% 30%, var(--ice-2), var(--ice-3) 75%);
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--ice) 14%, transparent), 0 18px 34px -14px var(--ice);
 }
 .power[aria-pressed="true"] .power-cincin { border-color: color-mix(in srgb, var(--ice) 45%, transparent); }
@@ -194,11 +207,13 @@ form { display: grid; gap: 14px; }
   background: var(--surface-2); border-radius: 14px; padding: 4px;
 }
 .segmen button {
-  border: 0; background: transparent; border-radius: 11px; padding: 10px;
-  font-weight: 500; color: var(--muted);
+  border: 0; background: transparent; border-radius: 11px; padding: 11px;
+  font-weight: 700; color: var(--muted);
 }
 .segmen button.aktif { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(16,34,44,.15); }
 .segmen-kecil { margin: 0 auto; width: 100%; }
+.segmen-4 { grid-template-columns: repeat(4, 1fr); }
+.segmen-4 button { padding: 9px 4px; font-size: 13.5px; }
 
 /* ---------- Rantai koneksi ---------- */
 .rantai { display: grid; grid-template-columns: auto 1fr auto 1fr auto 1fr auto; align-items: start; }
@@ -222,20 +237,29 @@ form { display: grid; gap: 14px; }
 .tali[data-st="ok"] { border-top-style: solid; border-color: var(--ok); }
 .tali[data-st="bad"] { border-color: var(--bad); }
 
-.kartu-demo { border-style: dashed; }
+.kartu-demo { border: 1.5px dashed var(--line); background: transparent; box-shadow: none; }
 .baris-tombol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 
 /* ---------- Riwayat ---------- */
 .grafik-wadah { position: relative; height: 260px; }
-.statistik { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.statistik { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .statistik div {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  padding: 12px; display: grid; gap: 4px; text-align: center;
+  background: var(--surface); border-radius: 18px; box-shadow: var(--shadow);
+  padding: 14px 16px; display: grid; gap: 2px;
 }
-.statistik small { color: var(--muted); font-size: 12px; }
-.statistik b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.statistik small { color: var(--muted); font-size: 12.5px; }
+.statistik b { font: 700 22px var(--font-display); font-variant-numeric: tabular-nums; }
 
 /* ---------- Atur ---------- */
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.stepper + .stepper { border-top: 1px solid var(--line); }
+.stepper > span { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.titik { width: 10px; height: 10px; border-radius: 50%; }
+.titik-on { background: var(--z-hot); }
+.titik-off { background: var(--z-cool); }
+.stepper-ctrl { display: flex; align-items: center; gap: 6px; }
+.stepper-ctrl b { min-width: 4.2ch; text-align: center; font: 700 20px var(--font-display); font-variant-numeric: tabular-nums; }
+.stepper-ctrl .langkah { border-radius: 50%; border: 0; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .slider + .slider { margin-top: 16px; }
 .slider-kepala { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
 .slider-kepala b { font-variant-numeric: tabular-nums; }
@@ -267,7 +291,7 @@ input[type="range"] { width: 100%; accent-color: var(--ice); height: 28px; }
   padding: 6px; font-size: 11.5px; color: var(--muted); border-radius: 12px;
 }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tabbar button.aktif { color: var(--ink); font-weight: 600; }
+.tabbar button.aktif { color: var(--ice); font-weight: 700; }
 .tabbar button.aktif svg { stroke-width: 2.3; }
 
 /* ---------- Toast ---------- */

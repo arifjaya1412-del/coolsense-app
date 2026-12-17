@@ -1,7 +1,9 @@
-import "@fontsource/sora/latin-300.css";
-import "@fontsource/sora/latin-400.css";
-import "@fontsource/sora/latin-500.css";
-import "@fontsource/sora/latin-600.css";
+import "@fontsource/bricolage-grotesque/latin-600.css";
+import "@fontsource/bricolage-grotesque/latin-700.css";
+import "@fontsource/bricolage-grotesque/latin-800.css";
+import "@fontsource/figtree/latin-400.css";
+import "@fontsource/figtree/latin-500.css";
+import "@fontsource/figtree/latin-700.css";
 import "./style.css";
 
 import { Capacitor } from "@capacitor/core";
@@ -9,7 +11,7 @@ import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { initializeApp } from "firebase/app";
 import {
-  getDatabase, ref, onValue, update, set, query, limitToLast, serverTimestamp,
+  getDatabase, ref, onValue, update, set, query, serverTimestamp, get, orderByKey, startAt, endAt, limitToFirst,
 } from "firebase/database";
 import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence,
@@ -28,13 +30,24 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryS
 // ---------------------------------------------------------------
 const ZONA = [
   { dari: 16, sampai: 20.5, nama: "Dingin", warna: "--z-cold" },
-  { dari: 20.5, sampai: 22.8, nama: "Sejuk nyaman", warna: "--z-cool" },
-  { dari: 22.8, sampai: 25.8, nama: "Nyaman optimal", warna: "--z-ok" },
-  { dari: 25.8, sampai: 27.1, nama: "Hangat nyaman", warna: "--z-warm" },
+  { dari: 20.5, sampai: 22.8, nama: "Sejuk", warna: "--z-cool" },
+  { dari: 22.8, sampai: 25.8, nama: "Nyaman", warna: "--z-ok" },
+  { dari: 25.8, sampai: 27.1, nama: "Hangat", warna: "--z-warm" },
   { dari: 27.1, sampai: 40, nama: "Panas", warna: "--z-hot" },
 ];
 const G_MIN = 16, G_MAX = 40;
-const RIWAYAT_MAX = 60;
+// Riwayat disimpan 3 hari bergulir; grafik bisa dilihat per rentang
+const SIMPAN_MS = 3 * 24 * 3600e3;
+const RENTANG = { "1j": 3600e3, "6j": 6 * 3600e3, "24j": 24 * 3600e3, "3h": 3 * 24 * 3600e3 };
+const INTERVAL_DATA_S = 30;
+let rentangAktif = "6j";
+const PUSH_CHARS = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+// Push ID Firebase diawali waktu (ms): dipakai untuk ambil/hapus riwayat menurut waktu
+function kunciWaktu(ms) {
+  let k = "";
+  for (let i = 0; i < 8; i++) { k = PUSH_CHARS.charAt(ms % 64) + k; ms = Math.floor(ms / 64); }
+  return k;
+}
 const KONTROL_AWAL = { mode: "auto", ac_manual: false, batas_atas: 27, batas_bawah: 25 };
 const TUNGGU_ESP_MS = 12000;
 const NATIVE = Capacitor.isNativePlatform();
@@ -48,7 +61,7 @@ const state = {
   internetOn: navigator.onLine,
   suhu: null, kelembapan: null,
   lastSeen: 0, heartbeat: 0,
-  rssi: null, ip: "", uptime: null, sensorOk: null,
+  rssi: null, ip: "", ssid: "", uptime: null, sensorOk: null,
   ac: false,
   mode: KONTROL_AWAL.mode, acManual: false,
   batasAtas: 27, batasBawah: 25,
@@ -163,7 +176,7 @@ function render() {
   const z = ada ? zonaDari(state.suhu) : null;
   const elZona = $("zona");
   elZona.textContent = z ? z.nama : "Menunggu data";
-  elZona.style.background = z ? `color-mix(in srgb, ${css(z.warna)} 22%, transparent)` : "";
+  document.documentElement.style.setProperty("--zona-kini", z ? css(z.warna) : "transparent");
   if (ada) gTitik.style.transform = `rotate(${sudut(state.suhu)}deg)`;
   gTitik.style.opacity = ada ? 1 : 0;
   aturBatasGauge(gAtas, gAtasT, state.batasAtas, "ON");
@@ -176,14 +189,12 @@ function render() {
   btn.setAttribute("aria-label", acTampil ? "Matikan pendingin" : "Nyalakan pendingin");
   btn.classList.toggle("menunggu", Boolean(state.pending));
   $("power-judul").textContent = state.pending
-    ? (state.pending.ac ? "Menyalakan pendingin…" : "Mematikan pendingin…")
+    ? (state.pending.ac ? "Menyalakan…" : "Mematikan…")
     : (state.ac ? "Pendingin menyala" : "Pendingin mati");
   let sub;
-  if (state.pending) sub = "Menunggu konfirmasi dari ESP32";
-  else if (state.mode === "auto") sub = state.ac
-    ? `Otomatis, mati saat temperatur turun di bawah ${fmt(state.batasBawah)} °C`
-    : `Otomatis, menyala saat temperatur di atas ${fmt(state.batasAtas)} °C`;
-  else sub = "Manual, ketuk tombol untuk menyalakan atau mematikan";
+  if (state.pending) sub = "Menunggu ESP32";
+  else if (state.mode === "auto") sub = `Otomatis · ON ${fmt(state.batasAtas)}° · OFF ${fmt(state.batasBawah)}°`;
+  else sub = "Manual";
   $("power-sub").textContent = sub;
 
   // Mode
@@ -192,17 +203,10 @@ function render() {
     b.classList.toggle("aktif", aktif);
     b.setAttribute("aria-checked", String(aktif));
   });
-  $("mode-ket").textContent = state.mode === "auto"
-    ? "ESP32 menyalakan dan mematikan pendingin sendiri berdasarkan batas temperatur. Mengetuk tombol power memindahkan ke mode Manual."
-    : "Pendingin hanya mengikuti tombol power. Kembali ke Otomatis agar diatur temperatur.";
 
-  // Slider
-  if (!sedangGeser) {
-    $("sl-atas").value = state.batasAtas;
-    $("sl-bawah").value = state.batasBawah;
-  }
-  $("lbl-atas").textContent = `${fmt(Number($("sl-atas").value))} °C`;
-  $("lbl-bawah").textContent = `${fmt(Number($("sl-bawah").value))} °C`;
+  // Batas
+  $("lbl-atas").textContent = `${fmt(state.batasAtas)}°`;
+  $("lbl-bawah").textContent = `${fmt(state.batasBawah)}°`;
 
   renderKoneksi();
 }
@@ -243,12 +247,11 @@ function renderKoneksi() {
   const pill = $("pill-koneksi");
   pill.dataset.status = status;
   pill.querySelector("span").textContent = teks;
-  $("koneksi-ket").textContent = ket;
   $("koneksi-waktu").textContent = demo ? "" : `data ${sejak(waktuTerakhir())}`;
 
   // Panel perangkat
   $("dv-status").textContent = demo ? "Demo" : esp ? "Terhubung" : "Terputus";
-  $("dv-rssi").textContent = kualitasSinyal(state.rssi);
+  $("dv-rssi").textContent = state.ssid && state.rssi != null ? `${state.ssid} · ${kualitasSinyal(state.rssi)}` : kualitasSinyal(state.rssi);
   $("dv-ip").textContent = state.ip || "–";
   $("dv-uptime").textContent = durasi(state.uptime);
   $("dv-sensor").textContent = state.sensorOk == null ? "–" : state.sensorOk ? "Terbaca" : "Gagal dibaca";
@@ -265,39 +268,77 @@ function bangunGrafik() {
   grafik = new Chart($("grafik"), {
     type: "line",
     data: { labels: [], datasets: [
-      { label: "Temperatur", data: [], borderColor: css("--ice"), backgroundColor: `color-mix(in srgb, ${css("--ice")} 14%, transparent)`, fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.2 },
-      { label: "Batas ON", data: [], borderColor: css("--z-hot"), borderDash: [5, 4], pointRadius: 0, borderWidth: 1.4 },
-      { label: "Batas OFF", data: [], borderColor: css("--z-ok"), borderDash: [5, 4], pointRadius: 0, borderWidth: 1.4 },
+      { label: "Suhu", data: [], borderColor: css("--ice"), backgroundColor: `color-mix(in srgb, ${css("--ice")} 14%, transparent)`, fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.2, spanGaps: false },
+      { label: "ON", data: [], borderColor: css("--z-hot"), borderDash: [5, 4], pointRadius: 0, borderWidth: 1.4 },
+      { label: "OFF", data: [], borderColor: css("--z-cool"), borderDash: [5, 4], pointRadius: 0, borderWidth: 1.4 },
     ] },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: "index", intersect: false },
       scales: {
-        x: { ticks: { color: ink, maxTicksLimit: 5, font: { family: "Sora", size: 10 } }, grid: { display: false } },
-        y: { ticks: { color: ink, font: { family: "Sora", size: 10 }, callback: (v) => `${v}°` }, grid: { color: garis } },
+        x: { ticks: { color: ink, maxTicksLimit: 4, maxRotation: 0, font: { family: "Figtree", size: 10 } }, grid: { display: false } },
+        y: { ticks: { color: ink, font: { family: "Figtree", size: 10 }, callback: (v) => `${v}°` }, grid: { color: garis } },
       },
       plugins: {
-        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.parsed.y)} °C` } },
+        tooltip: { callbacks: {
+          title: (items) => ember[items[0]?.dataIndex]?.judul ?? "",
+          label: (c) => c.raw == null ? "Tidak ada data" : `${c.dataset.label}: ${fmt(c.raw)} °C`,
+        } },
       },
     },
   });
   perbaruiGrafik();
 }
+let ember = [];
+function bangunEmber(data) {
+  const lebar = RENTANG[rentangAktif];
+  const awal = Date.now() - lebar;
+  const jumlah = Math.min(180, Math.round(lebar / (INTERVAL_DATA_S * 1000)));
+  const w = lebar / jumlah;
+  const isi = Array.from({ length: jumlah }, () => ({ jml: 0, n: 0 }));
+  for (const x of data) {
+    const i = Math.min(jumlah - 1, Math.floor((x.t - awal) / w));
+    if (i < 0 || Number.isNaN(x.suhu)) continue;
+    isi[i].jml += x.suhu; isi[i].n++;
+  }
+  const multiHari = lebar > 24 * 3600e3;
+  ember = isi.map((e, i) => {
+    const d = new Date(awal + (i + 0.5) * w);
+    return {
+      label: multiHari
+        ? d.toLocaleDateString("id-ID", { weekday: "short" }) + " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+        : d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+      judul: d.toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+      suhu: e.n ? e.jml / e.n : null,
+    };
+  });
+}
+function durasiNyala(titik) {
+  const menit = Math.round((titik * INTERVAL_DATA_S) / 60);
+  return menit < 60 ? `${menit} mnt` : `${Math.floor(menit / 60)} j ${menit % 60} mnt`;
+}
 function perbaruiGrafik() {
-  if (!grafik) return;
-  $("grafik-kosong").hidden = riwayat.length > 0;
-  grafik.data.labels = riwayat.map((r) => new Date(r.t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }));
-  grafik.data.datasets[0].data = riwayat.map((r) => r.suhu);
-  grafik.data.datasets[1].data = riwayat.map(() => state.batasAtas);
-  grafik.data.datasets[2].data = riwayat.map(() => state.batasBawah);
-  grafik.update("none");
-  const s = riwayat.map((r) => r.suhu).filter((v) => !Number.isNaN(v));
+  const data = riwayat.filter((x) => x.t >= Date.now() - RENTANG[rentangAktif]);
+  const s = data.map((x) => x.suhu).filter((v) => !Number.isNaN(v));
   $("st-min").textContent = s.length ? `${fmt(Math.min(...s))}°` : "–";
   $("st-max").textContent = s.length ? `${fmt(Math.max(...s))}°` : "–";
   $("st-avg").textContent = s.length ? `${fmt(s.reduce((a, b) => a + b, 0) / s.length)}°` : "–";
-  const on = riwayat.filter((r) => r.ac).length;
-  $("st-ac").textContent = riwayat.length ? `Pendingin menyala pada ${Math.round((on / riwayat.length) * 100)}% dari ${riwayat.length} titik data terakhir.` : "";
+  $("st-ac").textContent = data.length ? durasiNyala(data.filter((x) => x.ac).length) : "–";
+  if (!grafik) return;
+  $("grafik-kosong").hidden = data.length > 0;
+  bangunEmber(data);
+  grafik.data.labels = ember.map((e) => e.label);
+  grafik.data.datasets[0].data = ember.map((e) => e.suhu);
+  grafik.data.datasets[1].data = ember.map(() => state.batasAtas);
+  grafik.data.datasets[2].data = ember.map(() => state.batasBawah);
+  grafik.update("none");
 }
+document.querySelectorAll("#rentang [data-r]").forEach((b) => b.addEventListener("click", () => {
+  rentangAktif = b.dataset.r;
+  document.querySelectorAll("#rentang [data-r]").forEach((x) => x.classList.toggle("aktif", x === b));
+  perbaruiGrafik();
+}));
+setInterval(() => { if (!$("tab-riwayat").hidden) perbaruiGrafik(); }, 60e3);
 
 // ---------------------------------------------------------------
 // Kontrol (tombol power, mode, batas)
@@ -380,22 +421,16 @@ function pasangKontrol() {
     kirimAman({ batas_atas: atas, batas_bawah: bawah }, pesan);
   };
 
-  ["atas", "bawah"].forEach((k) => {
-    const sl = $(`sl-${k}`);
-    sl.addEventListener("input", () => { sedangGeser = true; render(); });
-    sl.addEventListener("change", () => {
-      sedangGeser = false;
-      terapkanBatas(Number($("sl-atas").value), Number($("sl-bawah").value), "Batas temperatur disimpan");
-    });
-  });
   document.querySelectorAll(".langkah").forEach((b) => b.addEventListener("click", () => {
     const d = Number(b.dataset.d);
-    const atas = state.batasAtas + (b.dataset.target === "atas" ? d : 0);
-    const bawah = state.batasBawah + (b.dataset.target === "bawah" ? d : 0);
-    if (atas > 40 || atas < 21 || bawah > 39 || bawah < 20) return;
-    terapkanBatas(atas, bawah);
+    let atas = state.batasAtas + (b.dataset.target === "atas" ? d : 0);
+    let bawah = state.batasBawah + (b.dataset.target === "bawah" ? d : 0);
+    // ON dan OFF selalu berjarak minimal 1 °C: batas lain ikut bergeser
+    if (atas - bawah < 1) { if (b.dataset.target === "atas") bawah = atas - 1; else atas = bawah + 1; }
+    if (atas > 40 || atas < 21 || bawah > 39 || bawah < 18) return;
+    terapkanBatas(atas, bawah, "Batas disimpan");
   }));
-  $("btn-reset").addEventListener("click", () => terapkanBatas(27, 25, "Batas dikembalikan ke 27 °C dan 25 °C"));
+  $("btn-reset").addEventListener("click", () => terapkanBatas(27, 25, "Batas 27° / 25°"));
 
   document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(".tabbar button").forEach((x) => x.classList.toggle("aktif", x === b));
@@ -445,7 +480,6 @@ function langkahDemo() {
   state.sensorOk = true;
   logikaDemo();
   riwayat.push({ t: Date.now(), suhu: state.suhu, ac: state.ac });
-  if (riwayat.length > RIWAYAT_MAX) riwayat.shift();
   render();
   if (!$("tab-riwayat").hidden) perbaruiGrafik();
 }
@@ -453,8 +487,13 @@ let intervalDemo;
 function mulaiDemo() {
   state.sumber = "demo";
   state.suhu = 28.6; state.kelembapan = 72;
-  for (let i = RIWAYAT_MAX; i > 0; i--) {
-    riwayat.push({ t: Date.now() - i * 30000, suhu: 30 - Math.sin(i / 9) * 1.6 + (Math.random() - 0.5) * 0.2, ac: Math.sin(i / 9) > 0.3 });
+  // Riwayat buatan 3 hari, dengan jeda saat alat "dicabut" tiap dini hari
+  const kini = Date.now();
+  for (let t = kini - SIMPAN_MS + 60e3; t < kini - 60e3; t += 30e3) {
+    const jam = new Date(t).getHours();
+    if (jam >= 3 && jam < 7) continue;
+    const dasar = 27.5 + 2.2 * Math.sin((t / 3600e3 / 24) * 2 * Math.PI) + (Math.random() - 0.5) * 0.3;
+    riwayat.push({ t, suhu: dasar, ac: dasar > 27 });
   }
   kirim = async () => {};
   $("panel-demo").hidden = false;
@@ -494,6 +533,7 @@ function mulaiDengar() {
     state.heartbeat = Number(v.heartbeat) || 0;
     state.rssi = v.rssi ?? null;
     state.ip = v.ip || "";
+    state.ssid = v.ssid || "";
     state.uptime = v.uptime ?? null;
     state.sensorOk = v.sensor_ok ?? null;
     cekKonfirmasi();
@@ -504,7 +544,7 @@ function mulaiDengar() {
     if (v) { terapkanKontrol(v); render(); perbaruiGrafik(); }
     else set(r("kontrol"), KONTROL_AWAL).catch(gagal);
   }, gagal));
-  berhenti.push(onValue(query(r("riwayat"), limitToLast(RIWAYAT_MAX)), (s) => {
+  berhenti.push(onValue(query(r("riwayat"), orderByKey(), startAt(kunciWaktu(Date.now() - SIMPAN_MS))), (s) => {
     riwayat.length = 0;
     s.forEach((c) => {
       const v = c.val();
@@ -513,10 +553,29 @@ function mulaiDengar() {
     perbaruiGrafik();
   }, gagal));
   kirim = (data) => update(r("kontrol"), data);
+  bersihkanRiwayat();
+  intervalBersih = setInterval(bersihkanRiwayat, 3600e3);
+}
+// Hapus riwayat lebih tua dari 3 hari (bertahap, 500 data per putaran)
+let intervalBersih;
+async function bersihkanRiwayat() {
+  try {
+    for (let putaran = 0; putaran < 40; putaran++) {
+      const snap = await get(query(r("riwayat"), orderByKey(), endAt(kunciWaktu(Date.now() - SIMPAN_MS)), limitToFirst(500)));
+      if (!snap.exists()) break;
+      const hapus = {};
+      snap.forEach((c) => { hapus[c.key] = null; });
+      await update(r("riwayat"), hapus);
+      if (Object.keys(hapus).length < 500) break;
+    }
+  } catch (e) {
+    console.warn("Gagal membersihkan riwayat lama:", e.message);
+  }
 }
 function hentikanDengar() {
   berhenti.forEach((f) => f());
   berhenti = [];
+  clearInterval(intervalBersih);
   kirim = async () => {};
 }
 

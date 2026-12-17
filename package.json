@@ -13,7 +13,8 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.6.2",
     "@capacitor/status-bar": "8.0.4",
-    "@fontsource/sora": "^5.2.0",
+    "@fontsource/bricolage-grotesque": "^5.2.0",
+    "@fontsource/figtree": "^5.2.0",
     "chart.js": "4.6.2",
     "firebase": "13.4.0"
   },
